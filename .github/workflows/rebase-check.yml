@@ -14,19 +14,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: {java-version: '25', distribution: zulu}
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew --no-daemon :fineract-loan:test --tests '*CumulativeLoanScheduleRelationTest' --continue
+      - run: ./gradlew --no-daemon :fineract-loan:spotlessApply && git diff --exit-code
       - if: always()
-        run: |
-          python3 - <<'P'
-          import glob,re,collections
-          x=open(glob.glob('fineract-loan/build/test-results/test/*RelationTest.xml')[0]).read()
-          print(re.search(r'<testsuite [^>]*>',x).group(0))
-          for k in ('PROBE-TRIPLE','PROBE-LAST'):
-              c=collections.defaultdict(list)
-              for l in re.findall(k+r' (.*)',x):
-                  a,b=l.split(' / '); w=b.split(); c[a].append(b)
-              for a in sorted(c): print(k,a,len(c[a]),'e.g.',c[a][0])
-          f=re.findall(r'<testcase name="([^"]*)"[^>]*>\s*<failure message="([^"]{0,260})',x)
-          print('FAILURES',len(f)); [print('F',a,'|',b.replace('&#10;',' ')) for a,b in f[:60]]
-          P
-          ./gradlew --no-daemon :fineract-loan:spotlessCheck :fineract-loan:checkstyleTest
+        run: ./gradlew --no-daemon :fineract-loan:checkstyleTest :fineract-loan:test
+      - if: always()
+        run: grep -hE '<testsuite |<failure message' fineract-loan/build/test-results/test/*RelationTest.xml | cut -c1-400 | head
